@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Grade Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #faf7f2;
+      --surface: #ffffff;
+      --surface2: #f5f0e8;
+      --border: #e8dfd0;
+      --text: #1a1410;
+      --muted: #8c7b6b;
+      --accent: #c85a2a;
+      --accent2: #2a6c4a;
+      --accent3: #2a4a8c;
+      --gold: #d4a017;
+      --serif: 'Playfair Display', Georgia, serif;
+      --sans: 'Outfit', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    /* Subtle paper texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg width='200' height='200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23noise)' opacity='0.025'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page { max-width: 680px; margin: 0 auto; position: relative; z-index: 1; }
+
+    /* Header */
+    .header { margin-bottom: 2.5rem; border-bottom: 2px solid var(--text); padding-bottom: 1.25rem; }
+
+    .header-eyebrow {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: .5rem;
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--text);
+    }
+
+    .header-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: .5rem;
+      font-weight: 300;
+    }
+
+    /* GPA summary card */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 2rem;
+    }
+
+    .summary-cell {
+      background: var(--surface);
+      padding: 1.25rem 1rem;
+      text-align: center;
+    }
+
+    .summary-label {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: .25rem;
+    }
+
+    .summary-val {
+      font-family: var(--serif);
+      font-size: 2rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1;
+      transition: color .3s;
+    }
+
+    .summary-val.highlight { color: var(--accent); }
+
+    /* Section */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-family: var(--serif);
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    /* Modules table */
+    .modules-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .modules-header {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr 40px;
+      gap: 0;
+      background: var(--text);
+      padding: .625rem 1rem;
+    }
+
+    .col-head {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.6);
+    }
+
+    .col-head:not(:first-child) { text-align: center; }
+
+    .module-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr 40px;
+      gap: 0;
+      border-top: 1px solid var(--border);
+      padding: .75rem 1rem;
+      align-items: center;
+      transition: background .15s;
+      animation: slideIn .3s ease both;
+    }
+
+    .module-row:hover { background: var(--surface2); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .module-row input {
+      background: none;
+      border: none;
+      outline: none;
+      font-family: var(--sans);
+      font-size: 14px;
+      color: var(--text);
+      width: 100%;
+    }
+
+    .module-row input::placeholder { color: var(--muted); }
+
+    .module-row input[type="number"] {
+      text-align: center;
+      -moz-appearance: textfield;
+    }
+
+    .module-row input[type="number"]::-webkit-outer-spin-button,
+    .module-row input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .grade-badge {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: var(--serif);
+      min-width: 36px;
+    }
+
+    .del-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--border);
+      font-size: 16px;
+      text-align: center;
+      padding: 2px;
+      transition: color .2s;
+      line-height: 1;
+    }
+
+    .del-btn:hover { color: var(--accent); }
+
+    /* Add row */
+    .add-btn {
+      width: 100%;
+      background: none;
+      border: 1px dashed var(--border);
+      border-top: none;
+      border-radius: 0 0 12px 12px;
+      padding: .75rem;
+      font-family: var(--sans);
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background .2s, color .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .add-btn:hover { background: var(--surface2); color: var(--accent); }
+
+    /* Grade scale */
+    .scale-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+      gap: 8px;
+      margin-bottom: 2rem;
+    }
+
+    .scale-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .5rem .625rem;
+      text-align: center;
+    }
+
+    .scale-grade {
+      font-family: var(--serif);
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .scale-range {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .scale-gpa {
+      font-size: 11px;
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    /* Result banner */
+    .result-banner {
+      background: var(--text);
+      color: white;
+      border-radius: 12px;
+      padding: 1.5rem 2rem;
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .result-left { }
+    .result-class {
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .result-desc {
+      font-size: 13px;
+      color: rgba(255,255,255,.5);
+      margin-top: 2px;
+    }
+
+    .result-gpa-big {
+      font-family: var(--serif);
+      font-size: 3rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--gold);
+    }
+
+    .result-gpa-label {
+      font-size: 11px;
+      color: rgba(255,255,255,.4);
+      text-align: right;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    /* Breakdown bars */
+    .breakdown { margin-bottom: 2rem; }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .bar-name {
+      font-size: 13px;
+      width: 180px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 6px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width .5s cubic-bezier(.34,1.56,.64,1);
+    }
+
+    .bar-pct {
+      font-size: 13px;
+      font-family: var(--serif);
+      width: 36px;
+      text-align: right;
+      color: var(--muted);
+    }
+
+    .bar-grade {
+      font-size: 12px;
+      font-weight: 500;
+      width: 24px;
+      text-align: center;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--border);
+      letter-spacing: .05em;
+      margin-top: 3rem;
+      font-family: var(--sans);
+    }
+
+    /* Utility */
+    .empty-state {
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+      font-size: 14px;
+      font-style: italic;
+    }
+
+    select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--sans);
+      font-size: 12px;
+      color: var(--text);
+      padding: .3rem .5rem;
+      outline: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-eyebrow">Academic Tool</div>
+    <h1>Grade Calculator</h1>
+    <div class="header-sub">Enter your modules, marks, and credits to calculate your GPA and classification</div>
+  </div>
+
+  <!-- Summary strip -->
+  <div class="summary-strip">
+    <div class="summary-cell">
+      <div class="summary-label">GPA</div>
+      <div class="summary-val highlight" id="sumGPA">—</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-label">Average %</div>
+      <div class="summary-val" id="sumAvg">—</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-label">Total Credits</div>
+      <div class="summary-val" id="sumCredits">0</div>
+    </div>
+  </div>
+
+  <!-- Result banner -->
+  <div class="result-banner" id="resultBanner" style="display:none">
+    <div class="result-left">
+      <div class="result-class" id="resultClass">First Class</div>
+      <div class="result-desc" id="resultDesc">Outstanding academic performance</div>
+    </div>
+    <div>
+      <div class="result-gpa-label">Weighted GPA</div>
+      <div class="result-gpa-big" id="resultGPA">4.00</div>
+    </div>
+  </div>
+
+  <!-- Modules -->
+  <div class="section-head">
+    <div class="section-title">Modules</div>
+    <select id="systemSelect">
+      <option value="4">4.0 Scale (US)</option>
+      <option value="4.3">4.3 Scale</option>
+      <option value="percent">Percentage Only</option>
+    </select>
+  </div>
+
+  <div class="modules-wrap">
+    <div class="modules-header">
+      <div class="col-head">Module Name</div>
+      <div class="col-head" style="text-align:center">Mark (%)</div>
+      <div class="col-head" style="text-align:center">Credits</div>
+      <div class="col-head" style="text-align:center">Grade</div>
+      <div class="col-head"></div>
+    </div>
+    <div id="modulesList"></div>
+    <button class="add-btn" onclick="addModule()">
+      <span style="font-size:18px;line-height:1">+</span> Add Module
+    </button>
+  </div>
+
+  <!-- Per-module breakdown -->
+  <div class="breakdown" id="breakdownWrap" style="display:none">
+    <div class="section-head" style="margin-bottom:.75rem">
+      <div class="section-title">Breakdown</div>
+    </div>
+    <div id="breakdownList"></div>
+  </div>
+
+  <!-- Grade scale -->
+  <div class="section-head" style="margin-bottom:.75rem">
+    <div class="section-title">Grade Scale</div>
+  </div>
+  <div class="scale-grid">
+    <div class="scale-item"><div class="scale-grade" style="color:#2a6c4a">A+</div><div class="scale-range">97–100%</div><div class="scale-gpa" style="color:#2a6c4a">4.0</div></div>
+    <div class="scale-item"><div class="scale-grade" style="color:#2a6c4a">A</div><div class="scale-range">93–96%</div><div class="scale-gpa" style="color:#2a6c4a">4.0</div></div>
+    <div class="scale-item"><div class="scale-grade" style="color:#2a6c4a">A−</div><div class="scale-range">90–92%</div><div class="scale-gpa" style="color:#2a6c4a">3.7</div></div>
+    <div class="scale-item"><div class="scale-grade" style="color:#2a4a8c">B+</div><div class="scale-range">87–89%</div><div class="scale-gpa" style="color:#2a4a8c">3.3</div></div>
+    <div class="scale-item"><div class="scale-grade" style="color:#2a4a8c">B</div><div class="scale-range">83–86%</div><div class="scale-gpa" style="color:#2a4a8c">3.0</div></div>
+    <div class="scale-item"><div class="scale-grade" style="color:#2a4a8c">B−</div><div class="scale-range">80–82%</div><div class="scale-gpa" style="color:#2a4a8c">2.7</div></div>
+    <div class="scale-item"><div class="scale-grade" style="color:#c85a2a">C+</div><div class="scale-range">77–79%</div><div class="scale-gpa" style="color:#c85a2a">2.3</div></div>
+    <div class="scale-item"><div class="scale-grade" style="color:#c85a2a">C</div><div class="scale-range">73–76%</div><div class="scale-gpa" style="color:#c85a2a">2.0</div></div>
+    <div class="scale-item"><div class="scale-grade" style="color:#c85a2a">C−</div><div class="scale-range">70–72%</div><div class="scale-gpa" style="color:#c85a2a">1.7</div></div>
+    <div class="scale-item"><div class="scale-grade" style="color:#8c1a1a">D</div><div class="scale-range">60–69%</div><div class="scale-gpa" style="color:#8c1a1a">1.0</div></div>
+    <div class="scale-item"><div class="scale-grade" style="color:#8c1a1a">F</div><div class="scale-range">0–59%</div><div class="scale-gpa" style="color:#8c1a1a">0.0</div></div>
+  </div>
+
+  <div class="footer">built by vithushickka ramar &nbsp;·&nbsp; sliit city university &nbsp;·&nbsp; computer science</div>
+</div>
+
+<script>
+  let modules = [];
+  let idCounter = 0;
+
+  function gradeInfo(mark) {
+    if (mark >= 97) return { letter: 'A+', gpa4: 4.0, gpa43: 4.3, color: '#2a6c4a' };
+    if (mark >= 93) return { letter: 'A',  gpa4: 4.0, gpa43: 4.0, color: '#2a6c4a' };
+    if (mark >= 90) return { letter: 'A−', gpa4: 3.7, gpa43: 3.7, color: '#2a6c4a' };
+    if (mark >= 87) return { letter: 'B+', gpa4: 3.3, gpa43: 3.3, color: '#2a4a8c' };
+    if (mark >= 83) return { letter: 'B',  gpa4: 3.0, gpa43: 3.0, color: '#2a4a8c' };
+    if (mark >= 80) return { letter: 'B−', gpa4: 2.7, gpa43: 2.7, color: '#2a4a8c' };
+    if (mark >= 77) return { letter: 'C+', gpa4: 2.3, gpa43: 2.3, color: '#c85a2a' };
+    if (mark >= 73) return { letter: 'C',  gpa4: 2.0, gpa43: 2.0, color: '#c85a2a' };
+    if (mark >= 70) return { letter: 'C−', gpa4: 1.7, gpa43: 1.7, color: '#c85a2a' };
+    if (mark >= 60) return { letter: 'D',  gpa4: 1.0, gpa43: 1.0, color: '#8c1a1a' };
+    return               { letter: 'F',  gpa4: 0.0, gpa43: 0.0, color: '#8c1a1a' };
+  }
+
+  function classification(gpa) {
+    if (gpa >= 3.7) return { cls: 'First Class', desc: 'Outstanding academic performance' };
+    if (gpa >= 3.3) return { cls: 'Upper Second Class', desc: 'Excellent academic performance' };
+    if (gpa >= 3.0) return { cls: 'Second Class', desc: 'Good academic performance' };
+    if (gpa >= 2.0) return { cls: 'Pass', desc: 'Satisfactory academic performance' };
+    return { cls: 'Fail', desc: 'Below passing threshold' };
+  }
+
+  function barColor(mark) {
+    if (mark >= 90) return '#2a6c4a';
+    if (mark >= 80) return '#2a4a8c';
+    if (mark >= 70) return '#c85a2a';
+    if (mark >= 60) return '#d4a017';
+    return '#8c1a1a';
+  }
+
+  function addModule(name = '', mark = '', credits = 3) {
+    const id = ++idCounter;
+    modules.push({ id, name, mark, credits });
+    renderModules();
+    recalc();
+  }
+
+  function removeModule(id) {
+    modules = modules.filter(m => m.id !== id);
+    renderModules();
+    recalc();
+  }
+
+  function renderModules() {
+    const list = document.getElementById('modulesList');
+    if (modules.length === 0) {
+      list.innerHTML = '<div class="empty-state">No modules yet — click "Add Module" to start</div>';
+      return;
+    }
+    list.innerHTML = modules.map((m, i) => {
+      const mark = parseFloat(m.mark);
+      const gi = !isNaN(mark) && mark >= 0 && mark <= 100 ? gradeInfo(mark) : null;
+      return `
+        <div class="module-row" style="animation-delay:${i * 0.04}s">
+          <input type="text" placeholder="e.g. Computer Security" value="${m.name}"
+            oninput="updateModule(${m.id},'name',this.value)"/>
+          <input type="number" placeholder="0–100" min="0" max="100" value="${m.mark}"
+            oninput="updateModule(${m.id},'mark',this.value)"/>
+          <input type="number" placeholder="Credits" min="1" max="10" value="${m.credits}"
+            oninput="updateModule(${m.id},'credits',this.value)"/>
+          <div class="grade-badge" style="color:${gi ? gi.color : 'var(--muted)'}">
+            ${gi ? gi.letter : '—'}
+          </div>
+          <button class="del-btn" onclick="removeModule(${m.id})">×</button>
+        </div>`;
+    }).join('');
+  }
+
+  function updateModule(id, field, value) {
+    const m = modules.find(m => m.id === id);
+    if (m) { m[field] = value; recalc(); }
+  }
+
+  function recalc() {
+    const system = document.getElementById('systemSelect').value;
+    let totalWeightedGPA = 0, totalCredits = 0, totalMark = 0, validCount = 0;
+    const valid = [];
+
+    modules.forEach(m => {
+      const mark = parseFloat(m.mark);
+      const credits = parseFloat(m.credits) || 0;
+      if (!isNaN(mark) && mark >= 0 && mark <= 100 && credits > 0) {
+        const gi = gradeInfo(mark);
+        const gpaVal = system === '4.3' ? gi.gpa43 : gi.gpa4;
+        totalWeightedGPA += gpaVal * credits;
+        totalCredits += credits;
+        totalMark += mark;
+        validCount++;
+        valid.push({ name: m.name || `Module ${validCount}`, mark, credits, gi });
+      }
+    });
+
+    // Summary
+    const gpa = totalCredits > 0 ? (totalWeightedGPA / totalCredits) : null;
+    const avg = validCount > 0 ? (totalMark / validCount) : null;
+
+    document.getElementById('sumGPA').textContent = gpa !== null ? gpa.toFixed(2) : '—';
+    document.getElementById('sumAvg').textContent = avg !== null ? avg.toFixed(1) + '%' : '—';
+    document.getElementById('sumCredits').textContent = totalCredits;
+
+    // Banner
+    const banner = document.getElementById('resultBanner');
+    if (gpa !== null) {
+      banner.style.display = 'flex';
+      const cl = classification(gpa);
+      document.getElementById('resultClass').textContent = cl.cls;
+      document.getElementById('resultDesc').textContent = cl.desc;
+      document.getElementById('resultGPA').textContent = gpa.toFixed(2);
+    } else {
+      banner.style.display = 'none';
+    }
+
+    // Breakdown bars
+    const bWrap = document.getElementById('breakdownWrap');
+    const bList = document.getElementById('breakdownList');
+    if (valid.length > 0) {
+      bWrap.style.display = 'block';
+      bList.innerHTML = valid.map(v => `
+        <div class="bar-row">
+          <div class="bar-name" title="${v.name}">${v.name}</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${v.mark}%;background:${barColor(v.mark)}"></div>
+          </div>
+          <div class="bar-pct">${v.mark}%</div>
+          <div class="bar-grade" style="color:${v.gi.color}">${v.gi.letter}</div>
+        </div>`).join('');
+    } else {
+      bWrap.style.display = 'none';
+    }
+  }
+
+  // Prepopulate with sample modules from the PDF curriculum
+  const samples = [
+    { name: 'Computer Security', mark: '', credits: 3 },
+    { name: 'Design & Analysis of Algorithms', mark: '', credits: 3 },
+    { name: 'Data Systems', mark: '', credits: 3 },
+    { name: 'Professional Skills', mark: '', credits: 2 },
+  ];
+  samples.forEach(s => addModule(s.name, s.mark, s.credits));
+</script>
+</body>
+</html>
